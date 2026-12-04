@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>HeaderStamp</title>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <strong>HeaderStamp</strong>
+    <label class="switch" title="Enable all rules"><input type="checkbox" id="global-enabled"><span></span></label>
+  </header>
+  <div id="last-error" class="banner hidden"></div>
+  <ul id="rules"></ul>
+  <p id="empty" class="muted hidden">No rules yet.</p>
+  <footer>
+    <button id="edit" class="primary">Edit rules</button>
+  </footer>
+
+  <template id="row-template">
+    <li>
+      <label class="switch"><input type="checkbox"><span></span></label>
+      <div class="info">
+        <div class="title"></div>
+        <div class="sub muted"></div>
+      </div>
+      <span class="match" title="Matches the current tab">●</span>
+    </li>
+  </template>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

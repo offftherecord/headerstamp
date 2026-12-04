@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HeaderStamp rules</title>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <header class="top">
+      <div>
+        <h1>HeaderStamp</h1>
+        <p class="muted">Custom HTTP request headers. Rules higher in the list win when they touch the same header.</p>
+      </div>
+      <label class="global">
+        <span class="switch"><input type="checkbox" id="global-enabled"><span></span></span>
+        Enabled
+      </label>
+    </header>
+
+    <div id="last-error" class="banner hidden"></div>
+
+    <div id="rules"></div>
+    <p id="empty" class="muted hidden">No rules yet.</p>
+
+    <div class="actions">
+      <button id="add">+ Add rule</button>
+      <span class="spacer"></span>
+      <button id="export">Export JSON</button>
+      <button id="import">Import JSON</button>
+      <input type="file" id="import-file" accept="application/json,.json" class="hidden">
+      <button id="save" class="primary">Save</button>
+    </div>
+    <p id="status" class="muted" role="status"></p>
+  </main>
+
+  <template id="rule-template">
+    <section class="rule">
+      <div class="rule-head">
+        <label class="switch" title="Enable rule"><input type="checkbox" data-field="enabled"><span></span></label>
+        <input type="text" data-field="name" placeholder="Rule name (optional)">
+        <button data-act="up" title="Move up">↑</button>
+        <button data-act="down" title="Move down">↓</button>
+        <button data-act="dup" title="Duplicate">Duplicate</button>
+        <button data-act="del" class="danger" title="Delete">Delete</button>
+      </div>
+      <div class="grid">
+        <label>Header
+          <input type="text" class="mono" data-field="header" placeholder="X-Debug-Id" spellcheck="false">
+          <div class="error" data-err="header"></div>
+        </label>
+        <label>Operation
+          <select data-field="operation">
+            <option value="set">set</option>
+            <option value="append">append</option>
+            <option value="remove">remove</option>
+          </select>
+        </label>
+        <label class="value-field">Value
+          <input type="text" class="mono" data-field="value" spellcheck="false">
+          <div class="error" data-err="value"></div>
+        </label>
+      </div>
+      <fieldset class="scope">
+        <legend>Apply to</legend>
+        <label><input type="radio" value="all" data-field="scope"> All traffic</label>
+        <label><input type="radio" value="regex" data-field="scope"> URLs matching regex</label>
+      </fieldset>
+      <div class="regex-block">
+        <input type="text" class="mono" data-field="regex" placeholder="^https://([a-z0-9-]+\.)*example\.com/" spellcheck="false">
+        <div class="error" data-err="regex"></div>
+        <div class="tester">
+          <input type="text" class="mono" data-test-url placeholder="Test a URL…" spellcheck="false">
+          <span data-test-result class="muted"></span>
+        </div>
+        <p class="muted hint">Chrome uses RE2 syntax: no lookarounds or backreferences.</p>
+      </div>
+    </section>
+  </template>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

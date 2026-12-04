@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "HeaderStamp",
+  "description": "Add, override or remove HTTP request headers, on all traffic or by URL regex.",
+  "version": "0.1.0",
+  "minimum_chrome_version": "102",
+  "permissions": ["declarativeNetRequest", "declarativeNetRequestFeedback", "storage", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "src/background.js", "type": "module" },
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_title": "HeaderStamp",
+    "default_icon": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
+  },
+  "options_page": "src/options.html",
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
+}
