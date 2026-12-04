@@ -1,62 +1,84 @@
-import { normalizeState, ruleMatchesUrl, isActive } from "./rules.js";
+import { isActive, isValid } from "./rules.js";
+import { loadAll, setEnabled, setRuleEnabled } from "./storage.js";
+import { matchRegexes } from "./match.js";
+import { $, setBanner, captureFocus, restoreFocus } from "./ui.js";
 
-const $ = (sel) => document.querySelector(sel);
+const list = $("#rules");
 const tpl = $("#row-template");
-let state = normalizeState();
+let data = { state: { enabled: true, rules: [] }, ruleErrors: {} };
+let matches = new Map(); // rule id -> true when it applies to the current tab
 let tabUrl = "";
 
 function describe(rule) {
   const op = rule.operation === "remove" ? `remove ${rule.header}` : `${rule.header}: ${rule.value}`;
-  return { title: rule.name || op, sub: `${rule.name ? op + " · " : ""}${rule.scope === "all" ? "all traffic" : rule.regex}` };
+  const where = rule.scope === "all" ? "all traffic" : rule.regex;
+  return { title: rule.name || op, sub: rule.name ? `${op} · ${where}` : where };
 }
 
 function render() {
+  const { state, ruleErrors } = data;
+  const focus = captureFocus(list);
   $("#global-enabled").checked = state.enabled;
   document.body.classList.toggle("global-off", !state.enabled);
-  const items = state.rules.map((rule) => {
+  const items = state.rules.map((rule, i) => {
     const li = tpl.content.firstElementChild.cloneNode(true);
+    li.dataset.id = rule.id;
     const { title, sub } = describe(rule);
-    li.querySelector(".title").textContent = title;
+    const titleEl = li.querySelector(".title");
+    titleEl.textContent = title;
+    titleEl.id = `rule-title-${i}`;
     li.querySelector(".sub").textContent = sub;
     li.querySelector(".sub").title = sub;
     li.classList.toggle("off", !rule.enabled);
-    li.classList.toggle("matches", isActive(state, rule) && ruleMatchesUrl(rule, tabUrl));
+
+    const problem = !isValid(rule) ? "Invalid: not applied. Fix it in Edit rules." : Object.hasOwn(ruleErrors, rule.id) ? "Rejected by Chrome: not applied." : "";
+    setBanner(li.querySelector(".problem"), rule.enabled && problem);
+
+    const hit = matches.get(rule.id) === true;
+    li.classList.toggle("matches", hit);
+    li.querySelector(".match-text").textContent = hit ? "Applies to this tab" : "";
+
     const cb = li.querySelector("input");
     cb.checked = rule.enabled;
-    cb.addEventListener("change", async () => {
-      rule.enabled = cb.checked;
-      await chrome.storage.local.set({ rules: state.rules });
-    });
+    cb.setAttribute("aria-labelledby", titleEl.id);
+    cb.addEventListener("change", () => setRuleEnabled(rule.id, cb.checked));
     return li;
   });
-  $("#rules").replaceChildren(...items);
+  list.replaceChildren(...items);
   $("#empty").classList.toggle("hidden", state.rules.length > 0);
+  restoreFocus(list, focus);
 }
 
-function showLastError(msg) {
-  const el = $("#last-error");
-  el.textContent = msg ? `Rules not applied: ${msg}` : "";
-  el.classList.toggle("hidden", !msg);
+async function computeMatches() {
+  const { state } = data;
+  const next = new Map();
+  const active = state.rules.filter((r) => isActive(state, r));
+  const httpLike = /^(https?|wss?):/i.test(tabUrl);
+  for (const r of active) if (r.scope === "all") next.set(r.id, httpLike);
+  const regexRules = active.filter((r) => r.scope === "regex");
+  const results = await matchRegexes(regexRules.map((r) => r.regex), tabUrl);
+  for (const [i, r] of regexRules.entries()) next.set(r.id, results[i] === true);
+  matches = next;
 }
 
-async function load() {
-  const [raw, [tab]] = await Promise.all([
-    chrome.storage.local.get(["enabled", "rules", "lastError"]),
-    chrome.tabs.query({ active: true, currentWindow: true }),
-  ]);
-  tabUrl = tab?.url || "";
-  state = normalizeState(raw);
-  showLastError(raw.lastError);
+async function refresh() {
+  data = await loadAll();
+  setBanner($("#last-error"), data.lastError);
+  render(); // render immediately; matching runs in a worker and may take a moment
+  await computeMatches();
   render();
 }
 
-$("#global-enabled").addEventListener("change", (e) =>
-  chrome.storage.local.set({ enabled: e.target.checked })
-);
+$("#global-enabled").addEventListener("change", (e) => setEnabled(e.target.checked));
 $("#edit").addEventListener("click", () => {
   chrome.runtime.openOptionsPage();
   window.close();
 });
-chrome.storage.onChanged.addListener((_, area) => area === "local" && load());
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && ["enabled", "rules", "lastError", "ruleErrors"].some((k) => k in changes)) refresh();
+});
 
-load();
+chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
+  tabUrl = tab?.url || "";
+  refresh();
+});

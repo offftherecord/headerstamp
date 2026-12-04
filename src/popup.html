@@ -8,24 +8,26 @@
 </head>
 <body>
   <header>
-    <strong>HeaderStamp</strong>
-    <label class="switch" title="Enable all rules"><input type="checkbox" id="global-enabled"><span></span></label>
+    <h1 id="app-title">HeaderStamp</h1>
+    <label class="switch"><input type="checkbox" id="global-enabled" aria-label="Enable all rules"><span></span></label>
   </header>
-  <div id="last-error" class="banner hidden"></div>
-  <ul id="rules"></ul>
+  <div id="last-error" class="banner hidden" role="alert"></div>
+  <ul id="rules" aria-labelledby="app-title"></ul>
   <p id="empty" class="muted hidden">No rules yet.</p>
   <footer>
-    <button id="edit" class="primary">Edit rules</button>
+    <button id="edit" type="button" class="primary">Edit rules</button>
   </footer>
 
   <template id="row-template">
     <li>
-      <label class="switch"><input type="checkbox"><span></span></label>
+      <label class="switch"><input type="checkbox" data-field="enabled" aria-label="Enable rule"><span></span></label>
       <div class="info">
         <div class="title"></div>
         <div class="sub muted"></div>
+        <div class="problem hidden"></div>
       </div>
-      <span class="match" title="Matches the current tab">●</span>
+      <span class="match" aria-hidden="true">●</span>
+      <span class="match-text sr-only"></span>
     </li>
   </template>
 

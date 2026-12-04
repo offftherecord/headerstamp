@@ -20,48 +20,56 @@
       </label>
     </header>
 
-    <div id="last-error" class="banner hidden"></div>
+    <div id="last-error" class="banner hidden" role="alert"></div>
+    <div id="conflict" class="banner hidden" role="alert">
+      <span>Rules were changed in another tab since you started editing.</span>
+      <button id="conflict-reload" type="button">Reload (discard my changes)</button>
+      <button id="conflict-overwrite" type="button">Overwrite with mine</button>
+    </div>
 
     <div id="rules"></div>
     <p id="empty" class="muted hidden">No rules yet.</p>
 
     <div class="actions">
-      <button id="add">+ Add rule</button>
+      <button id="add" type="button">+ Add rule</button>
       <span class="spacer"></span>
-      <button id="export">Export JSON</button>
-      <button id="import">Import JSON</button>
-      <input type="file" id="import-file" accept="application/json,.json" class="hidden">
-      <button id="save" class="primary">Save</button>
+      <button id="export" type="button">Export JSON</button>
+      <button id="import" type="button">Import JSON</button>
+      <input type="file" id="import-file" accept="application/json,.json" class="hidden" aria-hidden="true" tabindex="-1">
+      <button id="save" type="button" class="primary">Save</button>
     </div>
-    <p id="status" class="muted" role="status"></p>
+    <p id="status" class="muted" role="status" aria-live="polite"></p>
   </main>
 
   <template id="rule-template">
     <section class="rule">
       <div class="rule-head">
-        <label class="switch" title="Enable rule"><input type="checkbox" data-field="enabled"><span></span></label>
-        <input type="text" data-field="name" placeholder="Rule name (optional)">
-        <button data-act="up" title="Move up">↑</button>
-        <button data-act="down" title="Move down">↓</button>
-        <button data-act="dup" title="Duplicate">Duplicate</button>
-        <button data-act="del" class="danger" title="Delete">Delete</button>
+        <label class="switch"><input type="checkbox" data-field="enabled" aria-label="Enable rule"><span></span></label>
+        <input type="text" data-field="name" placeholder="Rule name (optional)" aria-label="Rule name">
+        <button type="button" data-act="up" aria-label="Move rule up" title="Move up">↑</button>
+        <button type="button" data-act="down" aria-label="Move rule down" title="Move down">↓</button>
+        <button type="button" data-act="dup">Duplicate</button>
+        <button type="button" data-act="del" class="danger">Delete</button>
       </div>
+      <div class="rule-error banner hidden" role="alert"></div>
       <div class="grid">
-        <label>Header
-          <input type="text" class="mono" data-field="header" placeholder="X-Debug-Id" spellcheck="false">
-          <div class="error" data-err="header"></div>
-        </label>
-        <label>Operation
-          <select data-field="operation">
-            <option value="set">set</option>
-            <option value="append">append</option>
-            <option value="remove">remove</option>
-          </select>
-        </label>
-        <label class="value-field">Value
-          <input type="text" class="mono" data-field="value" spellcheck="false">
-          <div class="error" data-err="value"></div>
-        </label>
+        <div class="field">
+          <label>Header <input type="text" class="mono" data-field="header" placeholder="X-Debug-Id" spellcheck="false" autocomplete="off"></label>
+          <span class="error" data-err="header"></span>
+        </div>
+        <div class="field">
+          <label>Operation
+            <select data-field="operation">
+              <option value="set">set</option>
+              <option value="append">append</option>
+              <option value="remove">remove</option>
+            </select>
+          </label>
+        </div>
+        <div class="field value-field">
+          <label>Value <input type="text" class="mono" data-field="value" spellcheck="false" autocomplete="off"></label>
+          <span class="error" data-err="value"></span>
+        </div>
       </div>
       <fieldset class="scope">
         <legend>Apply to</legend>
@@ -69,16 +77,49 @@
         <label><input type="radio" value="regex" data-field="scope"> URLs matching regex</label>
       </fieldset>
       <div class="regex-block">
-        <input type="text" class="mono" data-field="regex" placeholder="^https://([a-z0-9-]+\.)*example\.com/" spellcheck="false">
-        <div class="error" data-err="regex"></div>
+        <input type="text" class="mono" data-field="regex" aria-label="URL regex" placeholder="^https://api\.example\.com/" spellcheck="false" autocomplete="off">
+        <span class="error" data-err="regex"></span>
         <div class="tester">
-          <input type="text" class="mono" data-test-url placeholder="Test a URL…" spellcheck="false">
-          <span data-test-result class="muted"></span>
+          <input type="text" class="mono" data-test-url aria-label="Test a URL against this regex" placeholder="Test a URL…" spellcheck="false" autocomplete="off">
+          <span data-test-result class="muted" aria-live="polite"></span>
         </div>
-        <p class="muted hint">Chrome uses RE2 syntax: no lookarounds or backreferences.</p>
+        <p class="muted hint">Chrome uses RE2 syntax (no lookarounds or backreferences) and matches case-insensitively.</p>
       </div>
+      <ul class="warnings" aria-label="Warnings"></ul>
     </section>
   </template>
+
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <form method="dialog">
+      <h2 id="import-title">Import rules</h2>
+      <p>Imported rules are added <strong>disabled</strong>. Check each one before you enable it: a rule file can change cookies or auth headers on every site.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Header</th><th>Operation</th><th>Value</th><th>Applies to</th><th>Notes</th></tr></thead>
+          <tbody id="import-rows"></tbody>
+        </table>
+      </div>
+      <div class="actions">
+        <button type="submit" value="">Cancel</button>
+        <span class="spacer"></span>
+        <button type="submit" value="replace">Replace all rules</button>
+        <button type="submit" value="append" class="primary">Add to my rules</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <form method="dialog">
+      <h2 id="export-title">Export rules</h2>
+      <p>Header values often contain tokens or API keys. Anyone who gets the file can use them. Leaving out values doesn&rsquo;t remove rule names or regexes, so check those for secrets too.</p>
+      <div class="actions">
+        <button type="submit" value="">Cancel</button>
+        <span class="spacer"></span>
+        <button type="submit" value="with">Include values</button>
+        <button type="submit" value="without" class="primary">Export without values</button>
+      </div>
+    </form>
+  </dialog>
 
   <script type="module" src="options.js"></script>
 </body>

@@ -7,6 +7,7 @@
   --accent: #2f6fde;
   --danger: #c62828;
   --ok: #2e7d32;
+  --warn: #8a5a00;
   font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: light dark;
 }
@@ -20,6 +21,7 @@
     --accent: #6c9cff;
     --danger: #ef6b6b;
     --ok: #66bb6a;
+    --warn: #f0b44c;
   }
 }
 * { box-sizing: border-box; }
@@ -36,7 +38,8 @@ input[type="text"], select {
 }
 input.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 .muted { color: var(--muted); }
-.error { color: var(--danger); font-size: 12px; min-height: 0; }
+.error { color: var(--danger); font-size: 12px; }
+.error:empty { display: none; }
 .banner {
   padding: 8px 12px; border-radius: 6px; border: 1px solid var(--danger);
   color: var(--danger); margin-bottom: 12px;
@@ -56,3 +59,15 @@ input.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 .switch input:checked + span { background: var(--accent); }
 .switch input:checked + span::before { transform: translateX(14px); }
 .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+dialog {
+  background: var(--bg); color: var(--text); border: 1px solid var(--border);
+  border-radius: 10px; padding: 16px;
+}
+dialog::backdrop { background: rgb(0 0 0 / .4); }
+.warnings { margin: 6px 0 0; padding-left: 18px; color: var(--warn); font-size: 12px; }
+.warnings:empty { display: none; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
