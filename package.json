@@ -3,8 +3,21 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
+  "description": "Chrome extension: add, override or remove HTTP request headers on all traffic or by URL regex.",
   "type": "module",
+  "engines": {
+    "node": ">=22.2"
+  },
   "scripts": {
-    "test": "node --test test/"
+    "test": "node --test 'test/*.test.js'",
+    "test:e2e": "node --test --test-concurrency=1 'test/e2e/*.test.js'",
+    "lint": "biome lint",
+    "check-version": "node scripts/version.mjs --check",
+    "package": "node scripts/package.mjs",
+    "version": "node scripts/version.mjs --sync && git add manifest.json"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "playwright": "1.65.2"
   }
 }
